@@ -244,22 +244,13 @@ h1 {
 }
 .metrics {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 16px;
-}
-.analysis-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 16px;
-}
-.analysis-grid .metric-value {
-  font-size: clamp(16px, 1.5vw, 25px);
-  overflow-wrap: anywhere;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
 }
 .metric {
-  padding: 19px 20px;
+  min-width: 0;
+  padding: 12px 14px;
 }
 .metric-label {
   font-size: 10px;
@@ -269,14 +260,17 @@ h1 {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
+  line-height: 1.35;
 }
 .metric-icon {
   display: grid;
   place-items: center;
   border-radius: 7px;
-  width: 28px;
-  height: 28px;
-  font-size: 16px;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  font-size: 14px;
 }
 .purple {
   color: #bdaaff;
@@ -296,9 +290,10 @@ h1 {
 }
 .metric-value {
   font:
-    600 30px "Space Grotesk",
+    600 22px "Space Grotesk",
     sans-serif;
-  margin: 13px 0 7px;
+  margin: 7px 0 4px;
+  overflow-wrap: anywhere;
 }
 .metric-value span {
   font-size: 15px;
@@ -308,6 +303,7 @@ h1 {
 .metric-hint {
   font-size: 12px;
   color: #7f8b9e;
+  line-height: 1.4;
 }
 .charts {
   display: grid;
@@ -778,15 +774,14 @@ footer span {
   .main {
     padding: 0 25px;
   }
-  .metrics,
-  .analysis-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .export-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 @media (max-width: 900px) {
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .heading-actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -827,16 +822,14 @@ footer span {
     grid-column: 1 / -1;
   }
   .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
   .metric {
-    padding: 14px;
-  }
-  .metric-label {
-    font-size: 9px;
+    padding: 10px 12px;
   }
   .metric-value {
-    font-size: 25px;
+    font-size: 22px;
   }
   .chart-card,
   .content-card {

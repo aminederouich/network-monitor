@@ -6,19 +6,26 @@ const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http:
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.location = dom.window.location;
+globalThis.history = dom.window.history;
+globalThis.addEventListener = dom.window.addEventListener.bind(dom.window);
+globalThis.removeEventListener = dom.window.removeEventListener.bind(dom.window);
+globalThis.dispatchEvent = dom.window.dispatchEvent.bind(dom.window);
+globalThis.Event = dom.window.Event;
 Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const React = require('react');
-const { render, screen, fireEvent, cleanup, act, within } = require('@testing-library/react');
+const { render, screen, fireEvent, cleanup, act, within, waitFor } = require('@testing-library/react');
 
 class MockWebSocket {
   constructor(url) {
     this.url = url;
     MockWebSocket.current = this;
+    MockWebSocket.instances.push(this);
   }
 
   close() {
+    this.closed = true;
     this.onclose?.();
   }
 
@@ -27,6 +34,7 @@ class MockWebSocket {
   }
 }
 
+MockWebSocket.instances = [];
 globalThis.WebSocket = MockWebSocket;
 let vite;
 let App;
@@ -55,6 +63,50 @@ const snapshot = {
   targets: []
 };
 
+test('Strict Mode ignore les événements de la connexion nettoyée', () => {
+  window.history.replaceState({}, '', '/');
+  const firstIndex = MockWebSocket.instances.length;
+  render(React.createElement(React.StrictMode, null, React.createElement(App)));
+  const [oldSocket, socket] = MockWebSocket.instances.slice(firstIndex);
+  assert.ok(oldSocket.closed);
+  assert.notEqual(oldSocket, socket);
+
+  act(() => {
+    socket.onopen();
+    oldSocket.onopen();
+    oldSocket.receive(snapshot);
+    oldSocket.onerror();
+    oldSocket.onclose();
+  });
+  assert.ok(screen.getByText('Serveur connecté'));
+  assert.ok(screen.getByText('En attente de mesures'));
+  act(() => socket.receive(snapshot));
+  assert.ok(screen.getByText('Dernière mesure 10:00:00'));
+
+  act(() => {
+    socket.onclose();
+    socket.onopen();
+    socket.receive(snapshot);
+  });
+  assert.ok(screen.getByText('Serveur déconnecté'));
+  assert.ok(screen.getByText('En attente de mesures'));
+});
+
+test('signale un message WebSocket qui ne contient pas un objet', () => {
+  window.history.replaceState({}, '', '/');
+  render(React.createElement(App));
+  const originalError = console.error;
+  let reported;
+  console.error = message => { reported = message; };
+  try {
+    act(() => MockWebSocket.current.receive(null));
+    assert.match(reported, /Données de surveillance invalides/);
+    assert.ok(screen.getByText('Serveur déconnecté'));
+  } finally {
+    console.error = originalError;
+  }
+});
+
 test('le tableau de bord affiche les mesures après la connexion WebSocket', () => {
   window.history.replaceState({}, '', '/');
   render(React.createElement(App));
@@ -65,6 +117,7 @@ test('le tableau de bord affiche les mesures après la connexion WebSocket', () 
     MockWebSocket.current.onopen();
     MockWebSocket.current.receive(snapshot);
   });
+
   assert.ok(screen.getByText('Connexion opérationnelle'));
   assert.ok(screen.getByText('Dernière mesure 10:00:00'));
   const actions = screen.getByRole('button', { name: 'Alertes de coupure' }).closest('.heading-actions');
@@ -87,15 +140,23 @@ test('propose les cibles, les alertes et l’export dans le tableau de bord', ()
   const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
   assert.equal(screen.queryByRole('complementary'), null);
   assert.equal(within(nav).getByRole('link', { name: 'Vue d’ensemble' }).getAttribute('href'), '/');
-  assert.equal(within(nav).getByRole('link', { name: 'Guide' }).getAttribute('href'), '/guide.html');
+  assert.equal(within(nav).getByRole('link', { name: 'Guide' }).getAttribute('href'), '/guide');
   assert.equal(within(nav).queryByRole('link', { name: /Exporter/ }), null);
   assert.ok(screen.getByRole('heading', { name: 'Cibles surveillées' }));
   const alerts = screen.getByRole('button', { name: 'Alertes de coupure' });
   assert.equal(alerts.getAttribute('aria-pressed'), 'false');
   const actions = alerts.closest('.heading-actions');
   assert.ok(within(actions).getByRole('region', { name: 'Cibles surveillées' }));
-  assert.equal(within(actions).getByRole('link', { name: 'Exporter les données' }).getAttribute('href'), '/export.html');
+  assert.equal(within(actions).getByRole('link', { name: 'Exporter les données' }).getAttribute('href'), '/export');
   assert.equal(screen.queryByText('Votre connexion, en un coup d’œil.'), null);
+});
+
+test('regroupe les douze indicateurs dans une seule grille', () => {
+  window.history.replaceState({}, '', '/');
+  const { container } = render(React.createElement(App));
+  const grids = container.querySelectorAll('.metrics');
+  assert.equal(grids.length, 1);
+  assert.equal(grids[0].querySelectorAll(':scope > .metric').length, 12);
 });
 
 test('affiche les résultats des trois cibles dans la carte compacte', () => {
@@ -137,7 +198,7 @@ test('la carte active et désactive les alertes et signale les permissions refus
   };
   try {
     render(React.createElement(App));
-    const button = screen.getByRole('button', { name: 'Alertes de coupure' });
+    let button = screen.getByRole('button', { name: 'Alertes de coupure' });
     assert.equal(button.getAttribute('aria-pressed'), 'false');
     fireEvent.click(button);
     assert.equal(button.disabled, true);
@@ -147,6 +208,23 @@ test('la carte active et désactive les alertes et signale les permissions refus
     assert.equal(button.getAttribute('aria-busy'), 'false');
     assert.equal(button.getAttribute('aria-pressed'), 'true');
     assert.ok(screen.getByText('Notifications refusées ou indisponibles dans ce navigateur.'));
+    const socket = MockWebSocket.current;
+    act(() => {
+      socket.onopen();
+      socket.receive(snapshot);
+    });
+    fireEvent.click(screen.getByRole('link', { name: 'Exporter les données' }));
+    assert.equal(window.location.pathname, '/export');
+    assert.equal(screen.getByRole('button', { name: /JSON Données structurées/ }).disabled, false);
+    fireEvent.click(screen.getByRole('link', { name: 'Guide' }));
+    assert.equal(window.location.pathname, '/guide');
+    assert.equal(MockWebSocket.current, socket);
+    assert.notEqual(socket.closed, true);
+    fireEvent.click(screen.getByRole('link', { name: 'Vue d’ensemble' }));
+    assert.equal(window.location.pathname, '/');
+    button = screen.getByRole('button', { name: 'Alertes de coupure' });
+    assert.equal(button.getAttribute('aria-pressed'), 'true');
+    assert.ok(screen.getByText('Dernière mesure 10:00:00'));
     fireEvent.click(button);
     assert.equal(button.getAttribute('aria-pressed'), 'false');
     assert.ok(screen.getByText('Alertes désactivées.'));
@@ -157,8 +235,37 @@ test('la carte active et désactive les alertes et signale les permissions refus
   }
 });
 
+test('les alertes activées restent utilisables après navigation', async () => {
+  window.history.replaceState({}, '', '/');
+  const originalNotification = globalThis.Notification;
+  const originalWindowNotification = window.Notification;
+  const originalAudioContext = window.AudioContext;
+  const notifications = [];
+  class NotificationMock {
+    static requestPermission() { return Promise.resolve('granted'); }
+    constructor(title, options) { notifications.push({ title, options }); }
+  }
+  globalThis.Notification = NotificationMock;
+  window.Notification = NotificationMock;
+  window.AudioContext = undefined;
+  try {
+    render(React.createElement(React.StrictMode, null, React.createElement(App)));
+    const socket = MockWebSocket.current;
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Alertes de coupure' })));
+    fireEvent.click(screen.getByRole('link', { name: 'Guide' }));
+    act(() => socket.receive({ ...snapshot, type: 'update', status: 'offline', outages: [{ end: null }] }));
+    assert.equal(notifications.length, 1);
+    assert.equal(notifications[0].title, 'Coupure détectée');
+    assert.equal(MockWebSocket.current, socket);
+  } finally {
+    globalThis.Notification = originalNotification;
+    window.Notification = originalWindowNotification;
+    window.AudioContext = originalAudioContext;
+  }
+});
+
 test('permet de revenir au tableau de bord depuis le guide', () => {
-  window.history.replaceState({}, '', '/guide.html');
+  window.history.replaceState({}, '', '/guide');
   render(React.createElement(App));
   const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
   assert.equal(within(nav).getByRole('link', { name: 'Guide' }).getAttribute('aria-current'), 'page');
@@ -200,7 +307,7 @@ test('superpose les mesures avec une perte visible pendant une coupure', () => {
 });
 
 test('export désactivé sans mesures et téléchargement JSON après réception', async () => {
-  window.history.replaceState({}, '', '/export.html');
+  window.history.replaceState({}, '', '/export');
   render(React.createElement(App));
   const button = screen.getByRole('button', { name: /JSON Données structurées/ });
   assert.equal(button.disabled, true);
@@ -209,6 +316,7 @@ test('export désactivé sans mesures et téléchargement JSON après réception
     MockWebSocket.current.onopen();
     MockWebSocket.current.receive(snapshot);
   });
+
   assert.equal(button.disabled, false);
 
   let exported;
@@ -229,3 +337,30 @@ test('export désactivé sans mesures et téléchargement JSON après réception
     dom.window.HTMLAnchorElement.prototype.click = originalClick;
   }
 });
+
+test('la navigation SPA prend en charge le retour du navigateur', async () => {
+  window.history.replaceState({}, '', '/');
+  render(React.createElement(App));
+  const socket = MockWebSocket.current;
+  fireEvent.click(screen.getByRole('link', { name: 'Guide' }));
+  assert.equal(window.location.pathname, '/guide');
+  await act(async () => {
+    const popped = new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }));
+    window.history.back();
+    await popped;
+  });
+  assert.equal(window.location.pathname, '/');
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Alertes de coupure' })));
+  assert.equal(MockWebSocket.current, socket);
+  assert.notEqual(socket.closed, true);
+});
+
+for (const [oldPath, newPath] of [['/guide.html', '/guide'], ['/export.html', '/export']]) {
+  test(`redirige ${oldPath} vers ${newPath} en conservant les paramètres`, () => {
+    window.history.replaceState({}, '', `${oldPath}?test=1#section`);
+    render(React.createElement(App));
+    assert.equal(window.location.pathname, newPath);
+    assert.equal(window.location.search, '?test=1');
+    assert.equal(window.location.hash, '#section');
+  });
+}

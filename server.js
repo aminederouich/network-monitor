@@ -18,6 +18,10 @@ let targetResults = targets.map(host => ({ host, status: 'pending', latency: nul
 // Servir l'interface React et conserver les anciennes adresses.
 const frontend = path.join(__dirname, 'dist');
 app.get(['/guide.html', '/export.html'], (req, res) => {
+  const query = req.originalUrl.match(/\?.*$/)?.[0] ?? '';
+  res.redirect(301, req.path.toLowerCase().replace(/\.html\/?$/, '') + query);
+});
+app.get(['/guide', '/export'], (req, res) => {
   res.sendFile(path.join(frontend, 'index.html'));
 });
 app.use(express.static(frontend));

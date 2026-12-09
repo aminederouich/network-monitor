@@ -20,6 +20,8 @@ for (const serverFile of ['server.js', 'server-advanced.js']) {
   test(`${serverFile} diffuse et retrouve le journal après redémarrage`, { timeout: 15000 }, async t => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pulse-server-test-'));
     for (const file of [serverFile, 'outage-journal.js', 'availability-store.js', 'android-ping.js']) fs.copyFileSync(path.join(__dirname, '..', file), path.join(dir, file));
+    fs.mkdirSync(path.join(dir, 'dist'));
+    fs.writeFileSync(path.join(dir, 'dist', 'index.html'), '<!doctype html><title>Pulse test</title>');
     let child;
     t.after(async () => {
       if (child && child.exitCode === null) {
@@ -62,6 +64,16 @@ for (const serverFile of ['server.js', 'server-advanced.js']) {
     assert.equal(offlineData.lastSuccessAt, null);
     assert.equal(offlineData.availability.day.percent, 0);
     assert.deepEqual(offlineData.targets.map(target => target.status), ['offline', 'online', 'offline']);
+    for (const route of ['/', '/guide', '/export']) {
+      const response = await fetch(`http://127.0.0.1:${port}${route}`);
+      assert.equal(response.status, 200, route);
+      assert.match(await response.text(), /<title>Pulse test<\/title>/, route);
+    }
+    for (const [oldPath, newPath] of [['/guide.html', '/guide'], ['/export.html', '/export'], ['/GUIDE.HTML/', '/guide']]) {
+      const response = await fetch(`http://127.0.0.1:${port}${oldPath}?test=1`, { redirect: 'manual' });
+      assert.equal(response.status, 301, oldPath);
+      assert.equal(response.headers.get('location'), `${newPath}?test=1`, oldPath);
+    }
     ws.terminate();
     child.kill();
     await once(child, 'exit');

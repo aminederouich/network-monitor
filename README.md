@@ -73,6 +73,8 @@ npm run dev
 
 Ouvrez l'adresse affichée par Vite (habituellement `http://localhost:5173`). Les changements de l'interface sont rechargés automatiquement. Vite transmet les connexions WebSocket au serveur Node sur le port 3000 ; si vous définissez `PORT`, utilisez la même valeur dans les deux terminaux. Ne lancez pas `npm start` et `npm run dev:server` simultanément avec le même journal.
 
+React Strict Mode vérifie le montage et le nettoyage des composants en développement ; une connexion WebSocket peut donc être ouverte puis immédiatement remplacée au démarrage.
+
 Pour vérifier le projet :
 
 ```bash
@@ -128,7 +130,9 @@ Certaines versions d'Android ou configurations réseau peuvent interdire le ping
    - Le statut de votre connexion
    - Les graphiques se mettront à jour en temps réel
    - Les coupures de 8.8.8.8 seront détectées et affichées
-3. Pour recevoir les alertes, cliquez sur le bouton **Alertes** près des cibles et autorisez les notifications si le navigateur le demande. Cliquez à nouveau pour les désactiver. Le son dépend aussi des autorisations du navigateur. Les alertes ne fonctionnent que tant que cet onglet reste ouvert ; elles doivent être réactivées après rechargement ou changement de page.
+3. Pour recevoir les alertes, cliquez sur le bouton **Alertes** près des cibles et autorisez les notifications si le navigateur le demande. Cliquez à nouveau pour les désactiver. Le son dépend aussi des autorisations du navigateur. Les alertes restent actives pendant la navigation dans l'application tant que cet onglet reste ouvert ; elles doivent être réactivées après rechargement.
+
+Le tableau de bord, le guide et l'export sont accessibles aux chemins `/`, `/guide` et `/export`. La navigation ne recharge pas la page. Les anciens liens `/guide.html` et `/export.html` sont redirigés vers les nouvelles adresses.
 
 ## 📈 Interprétation des Données
 
@@ -168,7 +172,7 @@ package.json       - Dépendances
 
 ### Technologies
 - **Backend** : Express.js, WebSocket (ws), Ping (ping)
-- **Frontend** : React, Vite, CSS et graphiques SVG
+- **Frontend** : React, Wouter, Vite, CSS et graphiques SVG
 - **Communication** : WebSocket pour le temps réel
 
 Les deux serveurs partagent le même journal et les mêmes mesures : ne les exécutez pas simultanément dans le même dossier.

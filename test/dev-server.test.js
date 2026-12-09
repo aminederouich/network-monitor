@@ -59,7 +59,7 @@ test('Vite sert les pages et transmet les mesures WebSocket au serveur de dével
   });
   await vite.listen();
   const vitePort = vite.httpServer.address().port;
-  for (const route of ['/', '/export.html', '/guide.html']) {
+  for (const route of ['/', '/export', '/guide', '/export.html', '/guide.html']) {
     const response = await fetch(`http://127.0.0.1:${vitePort}${route}`, { headers: { accept: 'text/html' } });
     assert.equal(response.status, 200, route);
     assert.match(await response.text(), /src\/main\.jsx/, route);
