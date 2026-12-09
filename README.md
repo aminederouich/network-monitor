@@ -23,10 +23,9 @@ Une interface web complète pour surveiller votre connexion Internet en temps r�
 - **Nombre de Coupures** - Total des interruptions détectées
 
 ### Graphiques
-1. **Latence (ms)** - Évolution de la réactivité du réseau
-2. **Perte de Paquets (%)** - Pourcentage de paquets perdus au fil du temps
-3. **Disponibilité** - Graphique donut montrant le ratio online/offline
-4. **Statut au Fil du Temps** - Historique des périodes en ligne/hors ligne
+1. **Latence et perte de paquets** - Courbes superposées, avec la latence en ms à gauche et la perte en % à droite. La latence n'est pas tracée pendant une sonde sans réponse.
+2. **Disponibilité** - Graphique donut montrant le ratio online/offline
+3. **Statut au Fil du Temps** - Historique des périodes en ligne/hors ligne
 
 ### Statistiques
 - Latence minimale
@@ -58,7 +57,7 @@ npm install
 npm start
 ```
 
-Cette commande compile l'interface React, puis démarre le serveur sur `http://localhost:3000`. Le guide et l'export sont accessibles depuis la navigation.
+Cette commande compile l'interface React, puis démarre le serveur sur `http://localhost:3000`. Le guide est accessible depuis l'en-tête et l'export depuis le bouton situé près des cibles sur le tableau de bord.
 
 ### Développement
 
@@ -129,7 +128,7 @@ Certaines versions d'Android ou configurations réseau peuvent interdire le ping
    - Le statut de votre connexion
    - Les graphiques se mettront à jour en temps réel
    - Les coupures de 8.8.8.8 seront détectées et affichées
-3. Pour recevoir les alertes, cliquez sur **Activer les alertes** et autorisez les notifications si le navigateur le demande. Le son dépend aussi des autorisations du navigateur. Les alertes ne fonctionnent que tant que cet onglet reste ouvert ; elles doivent être réactivées après rechargement ou changement de page.
+3. Pour recevoir les alertes, cliquez sur le bouton **Alertes** près des cibles et autorisez les notifications si le navigateur le demande. Cliquez à nouveau pour les désactiver. Le son dépend aussi des autorisations du navigateur. Les alertes ne fonctionnent que tant que cet onglet reste ouvert ; elles doivent être réactivées après rechargement ou changement de page.
 
 ## 📈 Interprétation des Données
 

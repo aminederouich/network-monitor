@@ -3,9 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 export function useAlerts() {
   const [enabled, setEnabled] = useState({ notification: false, sound: false });
   const [message, setMessage] = useState('');
+  const [pending, setPending] = useState(false);
   const audio = useRef(null);
 
   async function enable() {
+    if (pending) return;
+    setPending(true);
     let notificationRequest;
     try {
       notificationRequest = 'Notification' in window
@@ -31,6 +34,7 @@ export function useAlerts() {
     if (!notificationEnabled) issues.push('Notifications refusées ou indisponibles dans ce navigateur.');
     if (!soundEnabled) issues.push('Son indisponible ou bloqué par le navigateur.');
     setMessage(issues.length ? issues.join(' ') : 'Notifications et son activés pour cet onglet.');
+    setPending(false);
   }
 
   function disable() {
@@ -64,5 +68,5 @@ export function useAlerts() {
   useEffect(() => () => {
     if (audio.current) audio.current.close().catch(error => console.error('Fermeture audio impossible :', error));
   }, []);
-  return { enabled, message, enable, disable, alertOutage };
+  return { enabled, message, pending, enable, disable, alertOutage };
 }
