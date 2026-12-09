@@ -23,7 +23,7 @@ Une interface web complète pour surveiller votre connexion Internet en temps r�
 - **Nombre de Coupures** - Total des interruptions détectées
 
 ### Graphiques
-1. **Latence et perte de paquets** - Courbes superposées, avec la latence en ms à gauche et la perte en % à droite. La latence n'est pas tracée pendant une sonde sans réponse.
+1. **Latence, perte de paquets et jitter** - Courbes superposées : latence et jitter en ms à gauche, perte en % à droite. Chaque courbe peut être masquée. Le jitter utilise les paires réussies parmi les 10 dernières mesures ; la latence et le jitter ne sont pas tracés pendant une sonde sans réponse.
 2. **Disponibilité** - Graphique donut montrant le ratio online/offline
 3. **Statut au Fil du Temps** - Historique des périodes en ligne/hors ligne
 

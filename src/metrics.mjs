@@ -14,6 +14,16 @@ export function calculateJitter(history) {
   return differences.length ? Math.round(differences.reduce((sum, value) => sum + value, 0) / differences.length * 10) / 10 : null;
 }
 
+export function calculateJitterSeries(history) {
+  return history.status.map((_, index) => {
+    const start = Math.max(0, index - 9);
+    return calculateJitter({
+      status: history.status.slice(start, index + 1),
+      latencies: history.latencies.slice(start, index + 1)
+    });
+  });
+}
+
 export function dailyOutages(outages) {
   const counts = new Map();
   for (const outage of outages) {

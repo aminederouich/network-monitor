@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { averageCompletedOutage, calculateJitter, dailyOutages, longestCompletedOutage } from '../src/metrics.mjs';
+import { averageCompletedOutage, calculateJitter, calculateJitterSeries, dailyOutages, longestCompletedOutage } from '../src/metrics.mjs';
 
 test('jitter utilise uniquement les paires réussies parmi les dix dernières mesures', () => {
   assert.equal(calculateJitter({ latencies: [10, 20, 0, 100, 120], status: ['online', 'online', 'offline', 'online', 'online'] }), 15);
@@ -8,6 +8,15 @@ test('jitter utilise uniquement les paires réussies parmi les dix dernières me
   assert.equal(calculateJitter({ latencies: [10, 0, 20], status: ['online', 'offline', 'online'] }), null);
   assert.equal(calculateJitter({ latencies: [0, 0], status: ['online', 'online'] }), 0);
   assert.equal(calculateJitter({ latencies: [100, ...Array(10).fill(10)], status: Array(11).fill('online') }), 0);
+});
+
+test('la courbe de jitter applique la même fenêtre à chaque mesure', () => {
+  const history = { latencies: [10, 20, 0, 100, 120], status: ['online', 'online', 'offline', 'online', 'online'] };
+  assert.deepEqual(calculateJitterSeries(history), [null, 10, null, 10, 15]);
+  assert.deepEqual(calculateJitterSeries({ latencies: [], status: [] }), []);
+  const series = calculateJitterSeries({ latencies: [100, ...Array(10).fill(10)], status: Array(11).fill('online') });
+  assert.equal(series[9], 10);
+  assert.equal(series[10], 0);
 });
 
 test('regroupe les coupures par date locale et ignore les coupures non terminées pour le maximum', () => {

@@ -291,7 +291,7 @@ test('superpose les mesures avec une perte visible pendant une coupure', () => {
     });
   });
 
-  const chart = screen.getByRole('img', { name: 'Latence en millisecondes et perte de paquets en pourcentage' });
+  const chart = screen.getByRole('img', { name: 'Latence et jitter en millisecondes et perte de paquets en pourcentage' });
   const latency = chart.querySelector('g[aria-label="Latence"]');
   const loss = chart.querySelector('g[aria-label="Perte de paquets"]');
   assert.equal(latency.querySelectorAll('circle').length, 1);
@@ -302,8 +302,23 @@ test('superpose les mesures avec une perte visible pendant une coupure', () => {
   assert.equal(lossPoints[1][0], 1000 / 3);
   assert.equal(lossPoints[1][1], 20);
   assert.equal(lossPoints[0][1], 180);
-  assert.ok(screen.getByText(/Latence \(ms, axe gauche\)/));
-  assert.ok(screen.getByText(/Perte \(%, axe droit\)/));
+  const jitter = chart.querySelector('g[aria-label="Jitter"]');
+  assert.equal(jitter.querySelectorAll('polyline').length, 0);
+  assert.equal(Number(jitter.querySelector('circle').getAttribute('cx')), 1000);
+  assert.ok(Math.abs(Number(jitter.querySelector('circle').getAttribute('cy')) - (180 - 10 / 35 * 160)) < 0.001);
+  const latencyControl = screen.getByRole('checkbox', { name: 'Latence (ms, axe gauche)' });
+  const lossControl = screen.getByRole('checkbox', { name: 'Perte (%, axe droit)' });
+  const jitterControl = screen.getByRole('checkbox', { name: 'Jitter (ms, axe gauche)' });
+  assert.ok(latencyControl.checked && lossControl.checked && jitterControl.checked);
+  fireEvent.click(latencyControl);
+  assert.equal(chart.querySelector('g[aria-label="Latence"]'), null);
+  assert.equal(chart.closest('.plot').querySelector('.plot-scale span').textContent, '12');
+  fireEvent.click(lossControl);
+  fireEvent.click(jitterControl);
+  assert.equal(chart.querySelector('g[aria-label="Perte de paquets"]'), null);
+  assert.equal(chart.querySelector('g[aria-label="Jitter"]'), null);
+  fireEvent.click(jitterControl);
+  assert.ok(chart.querySelector('g[aria-label="Jitter"]'));
 });
 
 test('export désactivé sans mesures et téléchargement JSON après réception', async () => {

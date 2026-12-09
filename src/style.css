@@ -354,11 +354,24 @@ h1 {
   margin-right: 5px;
   vertical-align: middle;
 }
+.chart-legend label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.chart-legend input {
+  accent-color: #a98aff;
+  margin: 0;
+}
 .latency-line {
   border-top: 3px solid #a98aff;
 }
 .loss-line {
   border-top: 3px dashed #ffc77c;
+}
+.jitter-line {
+  border-top: 3px dotted #67e4b7;
 }
 .plot {
   height: 193px;

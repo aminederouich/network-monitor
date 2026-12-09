@@ -350,8 +350,8 @@ export function Dashboard({ data, connection, alerts }) {
         <section className="card chart-card wide">
           <div className="card-header">
             <div>
-              <h2>Latence et perte de paquets</h2>
-              <p>Temps de réponse et perte de la cible</p>
+              <h2>Latence, perte et jitter</h2>
+              <p>Jitter calculé sur les 10 dernières mesures de la cible</p>
             </div>
             <span className="badge">DERNIÈRES MESURES</span>
           </div>
