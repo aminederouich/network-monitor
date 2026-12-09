@@ -42,7 +42,7 @@ Une interface web complète pour surveiller votre connexion Internet en temps r�
 ## 🚀 Installation et Lancement
 
 ### Prérequis
-- Node.js (v18+)
+- Node.js (v18.18+)
 - npm ou yarn
 
 ### Installation
@@ -59,6 +59,31 @@ npm start
 ```
 
 Cette commande compile l'interface React, puis démarre le serveur sur `http://localhost:3000`. Le guide et l'export sont accessibles depuis la navigation.
+
+### Développement
+
+Dans deux terminaux distincts :
+
+```bash
+npm run dev:server
+```
+
+```bash
+npm run dev
+```
+
+Ouvrez l'adresse affichée par Vite (habituellement `http://localhost:5173`). Les changements de l'interface sont rechargés automatiquement. Vite transmet les connexions WebSocket au serveur Node sur le port 3000 ; si vous définissez `PORT`, utilisez la même valeur dans les deux terminaux. Ne lancez pas `npm start` et `npm run dev:server` simultanément avec le même journal.
+
+Pour vérifier le projet :
+
+```bash
+npm test
+npm run lint
+npm run build
+```
+
+Les tests comprennent le serveur, les calculs, l'interface React et le proxy de développement. ESLint vérifie les sources de l'interface.
+Pour reformater la feuille de style, utilisez `npm run format:css`.
 
 ### Tablette Android avec Termux
 
@@ -128,9 +153,15 @@ Certaines versions d'Android ou configurations réseau peuvent interdire le ping
 ## 🏗️ Architecture
 
 ```
-server.js          - Backend Express + WebSocket
+server.js          - Backend Express + WebSocket utilisé par les commandes npm
+server-advanced.js - Variante autonome avec statistiques système ; non utilisée par défaut
 src/
-  ├── main.jsx     - Pages et interface React
+  ├── main.jsx     - Point d'entrée React
+  ├── App.jsx      - Assemblage des pages et des hooks
+  ├── components/  - Composants communs
+  ├── hooks/       - Connexion WebSocket et alertes
+  ├── pages/       - Tableau de bord, export et guide
+  ├── metrics.mjs  - Calculs des indicateurs
   └── style.css    - Styles de l'interface
 dist/              - Interface compilée par Vite
 package.json       - Dépendances
@@ -140,6 +171,8 @@ package.json       - Dépendances
 - **Backend** : Express.js, WebSocket (ws), Ping (ping)
 - **Frontend** : React, Vite, CSS et graphiques SVG
 - **Communication** : WebSocket pour le temps réel
+
+Les deux serveurs partagent le même journal et les mêmes mesures : ne les exécutez pas simultanément dans le même dossier.
 
 ## 🔧 Personnalisation
 
